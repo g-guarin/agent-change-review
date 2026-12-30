@@ -14,9 +14,22 @@ repository-code: "https://github.com/g-guarin/agent-change-review"
 license: Apache-2.0
 version: 0.2.8
 date-released: 2026-12-30
+doi: 10.5281/zenodo.25783280
 abstract: >-
   Review toolkit for changes made by AI coding agents to research software:
   verifiable step-record checks against external folder snapshots, tests
   written by someone other than the author of the change, signed human decisions over
   a hash-chained record, and a four-way pilot comparator. Built using only the
   Python standard library and OpenSSL 3.
+keywords:
+  - research software
+  - ai agents
+  - code review
+  - verifiable evidence
+  - reproducibility
+  - auditability
+  - provenance
+  - tamper-evident logging
+  - ed25519
+  - python
+# Concept DOI (resolves to the latest release); version-specific DOIs are listed in CHANGELOG.md.

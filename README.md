@@ -3,6 +3,7 @@
 [![Tests](https://github.com/g-guarin/agent-change-review/actions/workflows/tests.yml/badge.svg)](https://github.com/g-guarin/agent-change-review/actions/workflows/tests.yml)
 ![License](https://img.shields.io/badge/license-Apache%202.0-blue)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25783280.svg)](https://doi.org/10.5281/zenodo.25783280)
 
 **Independent, verifiable review of changes made by AI agents to research software.**
 

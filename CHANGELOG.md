@@ -6,6 +6,7 @@
 - `research-change-review` 0.2.8: embedded `_parts/` synced via `tools/sync_parts.py` with updated `PARTS.json` fingerprints.
 - Added `NOTICE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `.gitattributes`, `.github/PULL_REQUEST_TEMPLATE.md`, root `CHANGELOG.md`, expanded `CITATION.cff`, and `docs/ADVERSARIAL_CHECKS_SUMMARY.md`.
 - `NOTICE` and the root README state which files each licence covers.
+- Zenodo archive: concept DOI `10.5281/zenodo.25783280` (all versions); version `v0.2.8` DOI `10.5281/zenodo.25783281`.
 
 ## 0.2.7 (not released)
 
