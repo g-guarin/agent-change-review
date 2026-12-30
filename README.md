@@ -1,36 +1,71 @@
 # agent-change-review
 
-Review of a change that an AI agent made to research software: a verifiable record, tests written by someone else, and a person's signed decision.
+[![Tests](https://github.com/g-guarin/agent-change-review/actions/workflows/tests.yml/badge.svg)](https://github.com/g-guarin/agent-change-review/actions/workflows/tests.yml)
+![License](https://img.shields.io/badge/license-Apache%202.0-blue)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 
-Author: Giovany Guarín Ramírez. Version 0.2.8, draft. [En español](README.es.md)
+**Independent, verifiable review of changes made by AI agents to research software.**
 
-This is a working prototype. It has been tried with simulated data only; it has not measured real agents and it does not show that a program is correct. A program written to deceive can pass this review, because the code under review can read the case file. It is not a security barrier.
+**Author:** Giovany Guarín Ramírez · **Version:** 0.2.8 (working prototype) · [En español](README.es.md)
+
+When an AI coding agent modifies research software and writes its own tests, subtle numerical or behavioral errors can pass without raising exceptions. `agent-change-review` separates code generation from verification in three auditable layers using only the Python standard library (Python 3.10+) and OpenSSL 3:
+
+1. **Record vs. real files (`agent-step-record`):** checks what the agent logged against human-written rules and independent before/after snapshots of the repository.
+2. **Independent behavioral checks (`independent-change-check`):** runs test cases written without seeing the change, verifying both fixes and preservation of previously healthy behavior.
+3. **Chained evidence and signed human decision (`signed-lineage` + `research-change-review`):** binds all checks into a hash-chained record, generates a single review sheet (Markdown, plain text, and PDF) marking every item as *measured*, *derived*, or *declared*, and records a person's Ed25519 signature over the complete review.
+
+## What is verified today
+
+- **Cross-platform automated test suites:** 99 unit tests across the four packages plus 14 comparator tests pass on **Linux, Windows, and GitHub Actions CI** (20/20 matrix jobs passing on `ubuntu-latest` and `windows-latest`, Python 3.10 and 3.14; also verified locally on Linux Python 3.10–3.14 and Windows Python 3.14).
+- **Offline end-to-end demonstration and pilot bench:** a single-command offline demo (`DEMO.py`), a 10-fault statistical rehearsal bench (`01_ENSAYO_DEL_PILOTO`) with independent SciPy/statsmodels reference values, and a four-way comparator (`02_COMPARADOR`).
+- **Trial on real statistical packages:** in a Linux trial, `independent-change-check` executed and caught planted faults on four real functions from `Pingouin 0.7.0` and `statsmodels 0.15.0` (including missing-value handling via adapter).
+- **Shared infrastructure with [MODEC-CE](https://github.com/g-guarin/modec-ce):** the optional `research_change_review.consult` module reuses the Anthropic and DeepSeek provider clients, hard spending caps, and verifiable evidence conventions of `MODEC-CE v0.4.2` (Apache-2.0, [doi.org/10.5281/zenodo.24458219](https://doi.org/10.5281/zenodo.24458219)), which has published real-provider runs across both live APIs (three 48-call runs, 144 live queries total), adding explicit guards against empty, truncated, or mismatched-model responses.
 
 ## See it work
 
-Python 3.10 or later and OpenSSL 3 (it comes with Git for Windows and with most Linux systems). No network, nothing to install. The pages it writes come as Markdown, plain text and PDF.
+Requires Python 3.10+ and OpenSSL 3 (included with Git for Windows and most Linux distributions). No network access and no package installation required:
 
-```
+```bash
 python research-change-review/DEMO.py --en
 ```
 
-## What is here
+The review sheet is generated in Markdown, plain text, and PDF.
 
-| Folder | What it is |
+## Repository structure
+
+| Folder | Role |
 |---|---|
-| `agent-step-record` | Compares the record an agent kept of its steps with rules and with the files. |
-| `signed-lineage` | A chained record, a person's signed decision over it, and a separate verifier. |
-| `independent-change-check` | Checks a change with tests written by someone other than its author. |
-| `research-change-review` | Joins the three and writes one page for whoever decides. It carries a copy of them. |
-| `01_ENSAYO_DEL_PILOTO` | Rehearsal of the pilot with simulated errors (notes in Spanish). |
-| `02_COMPARADOR` | Compares four ways of reviewing and says whether the criterion written beforehand is met (notes in Spanish). |
+| `agent-step-record` | Compares an agent's recorded steps against rules and external before/after file snapshots. |
+| `signed-lineage` | Hash-chained audit record, password-protected Ed25519 human decision signing, and separate verifier. |
+| `independent-change-check` | Tests a code change with cases written independently of the change author. |
+| `research-change-review` | Integrates the three packages, writes the one-page review sheet, and includes optional budgeted provider calls (`consult.py`). |
+| `01_ENSAYO_DEL_PILOTO` | Pilot rehearsal bench with 10 simulated statistical and conduct faults (notes in Spanish). |
+| `02_COMPARADOR` | Compares four review methods against a pre-registered success criterion (notes in Spanish). |
+| `docs/ADVERSARIAL_CHECKS_SUMMARY.md` | Summary of internal pre-release adversarial test rounds and closed vulnerabilities. |
 
-Each package has its own README, with its limits, and its own version.
+Each package includes its own `README.md`, `CHANGELOG.md`, tests, and declared limits.
 
-## Tests
+## Running tests
 
-In each package: `python -m unittest discover -s tests`. In `02_COMPARADOR`: `python -m unittest`.
+In each package folder (`agent-step-record`, `signed-lineage`, `independent-change-check`, `research-change-review`):
+
+```bash
+python -m unittest discover -s tests
+```
+
+In `02_COMPARADOR`:
+
+```bash
+python -m unittest
+```
+
+## Current scope and known limits
+
+- **Pre-pilot validation:** while the provider clients shared with `MODEC-CE` have published live runs against two real APIs, `agent-change-review` itself has so far been evaluated on unit tests, simulated rehearsal runs, and a four-function Linux package trial—not yet on live coding agents. Measuring real agent changes is the purpose of the planned comparative pilot.
+- **Verdict semantics:** `NOT_REFUTED` means no independent case failed; it never proves a program is correct. Cryptographic signatures identify which key approved or rejected a review, not that declared statements are true.
+- **Open isolation limit (Milestone 1):** code under test currently executes with the same OS permissions as the tool, so a deliberately deceptive program could read the expected-answer file if accessible on disk (reproduced on Linux and Windows and declared on every sheet). Process-level read isolation using Linux Landlock has already succeeded on a test copy; completing OS-level isolation for Linux and Windows—with fail-closed `CANNOT_TELL` fallback wherever isolation cannot be verified—is scheduled as the first milestone.
+- **Security review status:** internal pre-release adversarial rounds closed 20 of 27 successful break attempts in the first round and 8 serious holes in follow-up rounds (`docs/ADVERSARIAL_CHECKS_SUMMARY.md`), but no independent external security audit has been performed yet.
 
 ## License
 
-Code and the four packages, with their documentation: Apache-2.0 (`LICENSE`). Other documents, and the data of `01_ENSAYO_DEL_PILOTO`: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Detail in `NOTICE`.
+Code: **Apache-2.0** (`LICENSE`, `NOTICE`). Documentation and benchmark data: **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)**.

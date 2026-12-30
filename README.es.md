@@ -1,36 +1,71 @@
 # agent-change-review
 
-Revisión de un cambio que un agente de IA hizo en software de investigación: registro verificable, pruebas escritas por otro y decisión firmada de una persona.
+[![Tests](https://github.com/g-guarin/agent-change-review/actions/workflows/tests.yml/badge.svg)](https://github.com/g-guarin/agent-change-review/actions/workflows/tests.yml)
+![Licencia](https://img.shields.io/badge/licencia-Apache%202.0-blue)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 
-Autor: Giovany Guarín Ramírez. Versión 0.2.8, borrador. [In English](README.md)
+**Revisión independiente y verificable de cambios realizados por agentes de IA en software de investigación.**
 
-Es un prototipo que funciona. Se ha probado solo con datos simulados; no ha medido agentes reales y no demuestra que un programa sea correcto. Un programa escrito para engañar puede pasar esta revisión, porque el código revisado puede leer el archivo de casos. No es una barrera de seguridad.
+**Autor:** Giovany Guarín Ramírez · **Versión:** 0.2.8 (prototipo funcional) · [In English](README.md)
+
+Cuando un agente de IA modifica software científico y escribe sus propias pruebas, los errores silenciosos de cálculo o conducta pueden pasar sin lanzar fallos visibles. `agent-change-review` separa la generación del cambio de su verificación en tres capas auditables, usando únicamente la biblioteca estándar de Python (Python 3.10+) y OpenSSL 3:
+
+1. **Registro frente a archivos reales (`agent-step-record`):** contrasta lo que el agente anotó contra reglas escritas por una persona y fotos externas del disco antes y después del cambio.
+2. **Pruebas independientes (`independent-change-check`):** somete el cambio a casos escritos sin ver el código modificado y comprueba que no dañe funciones que antes operaban bien.
+3. **Evidencia encadenada y decisión humana firmada (`signed-lineage` + `research-change-review`):** une todas las comprobaciones en una cadena de huellas, genera una sola hoja de revisión (Markdown, texto plano y PDF) que marca cada dato como *medido*, *derivado* o *declarado*, y registra la firma criptográfica Ed25519 de una persona sobre toda la revisión.
+
+## Qué está comprobado hoy
+
+- **Baterías automáticas multiplataforma:** 99 pruebas unitarias en los cuatro paquetes más 14 pruebas del comparador pasan en **Linux, Windows y GitHub Actions** (20 de 20 trabajos de la matriz en verde sobre `ubuntu-latest` y `windows-latest`, Python 3.10 y 3.14; comprobado además localmente en Linux con Python 3.10–3.14 y en Windows con Python 3.14).
+- **Demostración sin internet y banco de ensayo:** demostración local en un solo comando (`DEMO.py`), banco de ensayo con 10 fallos estadísticos y de conducta (`01_ENSAYO_DEL_PILOTO`) con valores de referencia calculados aparte en SciPy/statsmodels, y comparador de cuatro formas de revisión (`02_COMPARADOR`).
+- **Ensayo con paquetes estadísticos reales:** en una prueba en Linux, `independent-change-check` ejecutó y detectó errores sembrados en cuatro funciones reales de `Pingouin 0.7.0` y `statsmodels 0.15.0` (incluido manejo de datos ausentes mediante adaptador).
+- **Correlación técnica con [MODEC-CE](https://github.com/g-guarin/modec-ce):** el módulo opcional `research_change_review.consult` reutiliza los clientes de Anthropic y DeepSeek, los topes estrictos de gasto y la disciplina de evidencia de `MODEC-CE v0.4.2` (Apache-2.0, [doi.org/10.5281/zenodo.24458219](https://doi.org/10.5281/zenodo.24458219)), proyecto que ya cuenta con corridas públicas frente a esos dos proveedores reales (tres series de 48 consultas, 144 llamadas reales en cadena verificable), añadiendo resguardos explícitos frente a respuestas vacías, cortadas o de otro modelo.
 
 ## Verlo funcionar
 
-Python 3.10 o posterior y OpenSSL 3 (viene con Git para Windows y con casi todos los Linux). Sin internet y sin instalar nada. Las hojas que escribe salen en Markdown, texto simple y PDF.
+Requiere Python 3.10+ y OpenSSL 3 (incluido en Git para Windows y en la mayoría de distribuciones Linux). No usa internet ni instala dependencias:
 
-```
+```bash
 python research-change-review/DEMO.py
 ```
 
-## Qué hay
+Las hojas se generan en Markdown, texto plano y PDF (en inglés con `--en`).
 
-| Carpeta | Qué es |
+## Qué incluye el repositorio
+
+| Carpeta | Qué hace |
 |---|---|
-| `agent-step-record` | Compara el registro que un agente hizo de sus pasos con unas reglas y con los archivos. |
-| `signed-lineage` | Registro encadenado, decisión firmada de una persona sobre él y verificador aparte. |
-| `independent-change-check` | Comprueba un cambio con pruebas escritas por alguien distinto de su autor. |
-| `research-change-review` | Une las tres y escribe una hoja para quien decide. Lleva copia de ellas. |
-| `01_ENSAYO_DEL_PILOTO` | Ensayo del piloto con errores simulados. |
-| `02_COMPARADOR` | Compara cuatro formas de revisar y dice si se cumple el criterio escrito de antemano. |
+| `agent-step-record` | Compara el registro de pasos del agente con reglas humanas y fotos externas antes y después del cambio. |
+| `signed-lineage` | Registro encadenado por huellas, firma humana Ed25519 con clave protegida por contraseña y verificador aparte. |
+| `independent-change-check` | Comprueba un cambio con casos escritos de forma independiente a quien lo programó. |
+| `research-change-review` | Integra los tres paquetes, redacta la hoja de decisión e incluye el cliente opcional con tope de gasto (`consult.py`). |
+| `01_ENSAYO_DEL_PILOTO` | Ensayo del banco del piloto con 10 errores simulados de cálculo y conducta. |
+| `02_COMPARADOR` | Compara cuatro formas de revisar frente a un criterio de éxito fijado de antemano. |
+| `docs/ADVERSARIAL_CHECKS_SUMMARY.md` | Resumen de rondas internas previas de pruebas adversarias y huecos corregidos. |
 
-Cada paquete tiene su propio README, con sus límites, y su propia versión.
+Cada paquete trae su propio `README.es.md`, `CHANGELOG.md`, pruebas y límites declarados.
 
 ## Pruebas
 
-En cada paquete: `python -m unittest discover -s tests`. En `02_COMPARADOR`: `python -m unittest`.
+En cada carpeta de paquete (`agent-step-record`, `signed-lineage`, `independent-change-check`, `research-change-review`):
+
+```bash
+python -m unittest discover -s tests
+```
+
+En `02_COMPARADOR`:
+
+```bash
+python -m unittest
+```
+
+## Alcance actual y límites conocidos
+
+- **Estado previo al piloto:** aunque los clientes de proveedores compartidos con `MODEC-CE` ya tienen corridas públicas reales con dos proveedores, `agent-change-review` se ha validado hasta hoy mediante sus pruebas unitarias, el banco de ensayo simulado y el ensayo en Linux con cuatro funciones reales; todavía no ha medido agentes de programación en corridas reales. Esa medición comparativa es precisamente el objeto del piloto previsto.
+- **Significado del veredicto:** `NOT_REFUTED` indica que ningún caso independiente falló; nunca demuestra que un programa sea correcto. La firma identifica qué clave aprobó o rechazó, no que lo declarado sea cierto.
+- **Límite de aislamiento abierto (Hito 1):** hoy el código evaluado corre con los mismos permisos del sistema operativo que la herramienta, por lo que un programa deliberadamente tramposo podría leer el archivo de respuestas esperadas si es accesible en disco (reproducido en Linux y Windows y declarado en cada hoja). El aislamiento de lectura por proceso en Linux (Landlock) ya funcionó en una copia de ensayo; completar el aislamiento en Linux y Windows —fallando cerrado (`CANNOT_TELL`) donde no pueda garantizarse— es parte del primer hito.
+- **Auditoría externa:** las rondas adversarias internas previas cerraron 20 de 27 intentos exitosos en la primera ronda y 8 huecos graves en rondas posteriores (`docs/ADVERSARIAL_CHECKS_SUMMARY.md`), pero aún no existe una auditoría de seguridad externa independiente.
 
 ## Licencia
 
-Código y los cuatro paquetes, con su documentación: Apache-2.0 (`LICENSE`). Los demás documentos y los datos de `01_ENSAYO_DEL_PILOTO`: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). Detalle en `NOTICE`.
+Código: **Apache-2.0** (`LICENSE`, `NOTICE`). Documentación y datos del banco: **[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)**.
