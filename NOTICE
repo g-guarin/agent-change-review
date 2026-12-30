@@ -1,0 +1,20 @@
+agent-change-review
+Copyright 2026 Giovany Guarín Ramírez
+
+This product is distributed under the Apache License, Version 2.0 (see LICENSE).
+
+What each licence covers:
+  Apache-2.0: all source code, the tests, the configuration files, and everything
+  inside agent-step-record, signed-lineage, independent-change-check and
+  research-change-review, including their documentation.
+  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): the documentation outside
+  those four folders, and the data files of 01_ENSAYO_DEL_PILOTO
+  (CASOS_DE_REFERENCIA.json, CORRIDAS.jsonl and PLAN.json).
+
+Optional external dependency (not bundled here):
+  MODEC-CE v0.4.2 (Apache-2.0, https://github.com/g-guarin/modec-ce,
+  doi:10.5281/zenodo.24458219) is used optionally by `research_change_review.consult`
+  for budgeted provider calls. All four packages, the offline demo, and the test
+  suites run without MODEC-CE and without network access.
+
+No private or proprietary components are included in this repository.

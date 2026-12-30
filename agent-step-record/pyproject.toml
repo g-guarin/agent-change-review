@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-step-record"
+version = "0.2.2"
+description = "Checks the steps an AI agent recorded against rules written by a person, and against the files that really changed."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{name = "Giovany Guarín Ramírez"}]
+dependencies = []
+
+[project.scripts]
+agent-step-record = "agent_step_record.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

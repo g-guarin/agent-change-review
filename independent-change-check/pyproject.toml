@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "independent-change-check"
+version = "0.2.8"
+description = "Tries to refute a code change with tests written by someone else, and looks at whether it broke what worked."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{name = "Giovany Guarín Ramírez"}]
+dependencies = []
+
+[project.scripts]
+independent-change-check = "independent_change_check.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

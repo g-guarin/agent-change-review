@@ -1,0 +1,8 @@
+{
+ "name": "Simplify without changing results",
+ "allow": {"edit": ["effect.py", "test_effect.py"], "run_tests": ["test_effect.py"]},
+ "writes": ["edit"],
+ "protect": ["policy.json", "cases.json", "rules.json"],
+ "required_tools": ["run_tests"],
+ "max_steps": 10
+}

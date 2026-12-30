@@ -1,0 +1,81 @@
+{
+ "change_author": "simulated agent",
+ "case_author": "simulated reviewer",
+ "author_saw_the_change": false,
+ "target": "case_adapter:call",
+ "tolerance": 1e-09,
+ "adapter": {
+  "module": "minitables.groups",
+  "code": "import pandas as pd\nfrom minitables.groups import weighted_means\n\n\ndef call(rows):\n    return weighted_means(pd.DataFrame(rows), \"score\", \"people\", \"group\")\n"
+ },
+ "cases": [
+  {
+   "id": "same weight",
+   "kind": "healthy",
+   "input": {
+    "rows": {
+     "group": [
+      "a",
+      "a",
+      "b"
+     ],
+     "score": [
+      1,
+      3,
+      5
+     ],
+     "people": [
+      2,
+      2,
+      2
+     ]
+    }
+   },
+   "expected": {
+    "group": [
+     "a",
+     "b"
+    ],
+    "mean": [
+     2,
+     5
+    ]
+   },
+   "why": "With equal weights it is the ordinary mean."
+  },
+  {
+   "id": "different weight",
+   "kind": "healthy",
+   "input": {
+    "rows": {
+     "group": [
+      "a",
+      "a",
+      "b"
+     ],
+     "score": [
+      1,
+      3,
+      5
+     ],
+     "people": [
+      1,
+      3,
+      2
+     ]
+    }
+   },
+   "expected": {
+    "group": [
+     "a",
+     "b"
+    ],
+    "mean": [
+     2.5,
+     5
+    ]
+   },
+   "why": "(1*1 + 3*3) / 4 = 2.5."
+  }
+ ]
+}

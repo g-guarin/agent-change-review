@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "agent-change-review: verifiable review of AI-agent changes to research software"
+message: "If you use this software or its test bench, please cite it as below."
+type: software
+authors:
+  - given-names: Giovany
+    family-names: "Guarín Ramírez"
+    alias: g-guarin
+    orcid: "https://orcid.org/0009-0002-3965-0345"
+    city: "La Ceja del Tambo"
+    region: Antioquia
+    country: CO
+repository-code: "https://github.com/g-guarin/agent-change-review"
+license: Apache-2.0
+version: 0.2.8
+date-released: 2026-12-30
+abstract: >-
+  Review toolkit for changes made by AI coding agents to research software:
+  verifiable step-record checks against external folder snapshots, tests
+  written by someone other than the author of the change, signed human decisions over
+  a hash-chained record, and a four-way pilot comparator. Built using only the
+  Python standard library and OpenSSL 3.

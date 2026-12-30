@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "signed-lineage"
+version = "0.2.5"
+description = "A chained record, a person's signed decision over the whole of it, and a separate verifier."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{name = "Giovany Guarín Ramírez"}]
+dependencies = []
+
+[project.scripts]
+signed-lineage = "signed_lineage.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

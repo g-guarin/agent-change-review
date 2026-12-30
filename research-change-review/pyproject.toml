@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "research-change-review"
+version = "0.2.8"
+description = "Reviews a change an AI agent made to research software: verifiable record, tests by someone else, and a person's signed decision."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{name = "Giovany Guarín Ramírez"}]
+dependencies = []
+
+[project.scripts]
+research-change-review = "research_change_review.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"research_change_review._parts" = ["PARTS.json"]
