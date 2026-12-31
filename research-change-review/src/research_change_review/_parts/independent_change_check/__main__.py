@@ -19,6 +19,10 @@ def main(argv=None) -> int:
         print("Not done: %s" % e, file=sys.stderr)
         return 4
     print("%s (%d of %d cases pass)" % (r.verdict, r.passed, r.total))
+    if r.compared:
+        print("compared with the code before the change on %d inputs" % r.compared)
+    if r.excluded:
+        print("%d cases had been removed before the check" % r.excluded)
     for x in r.counterexamples:
         print("- " + json.dumps(x, ensure_ascii=False))
     print("\n".join([*("? " + x for x in r.unknown), *("limit: " + x for x in r.limits)]))

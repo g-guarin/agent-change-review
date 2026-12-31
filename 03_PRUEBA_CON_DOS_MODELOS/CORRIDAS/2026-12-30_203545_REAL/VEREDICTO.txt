@@ -1,0 +1,1 @@
+INCOMPLETA: no se lee como resultado. Esta carpeta se conserva y el intento se declara.

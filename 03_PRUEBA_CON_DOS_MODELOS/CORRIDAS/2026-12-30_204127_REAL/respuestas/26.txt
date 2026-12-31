@@ -1,0 +1,1 @@
+{"casos": [{"entrada": {"x": [1, 2, 3]}, "esperado": 0.0000}, {"entrada": {"x": [1, 1, 2, 3]}, "esperado": 0.8546}, {"entrada": {"x": [1, 2, 2, 4, 5]}, "esperado": 0.5184}, {"entrada": {"x": [2, null, 4, 5, 9]}, "esperado": 0.9407}, {"entrada": {"x": [-2, 0, 1, 1, 3, 7]}, "esperado": 1.0254}]}

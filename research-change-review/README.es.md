@@ -2,7 +2,7 @@
 
 Revisa el cambio que un agente de IA hizo en software de investigación: registro verificable, pruebas de otro y decisión firmada de una persona.
 
-Autor: Giovany Guarín Ramírez. Apache-2.0. Versión 0.2.8, borrador. [In English](README.md)
+Autor: Giovany Guarín Ramírez. Apache-2.0. Versión 0.3.0, borrador. [In English](README.md)
 
 ## Verla funcionar
 

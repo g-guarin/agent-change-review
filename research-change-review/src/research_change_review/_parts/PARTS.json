@@ -7,9 +7,10 @@
  "signed_lineage/chain.py": "34ce70f375509f0873541c8ec5d247b65357501131b9b75c81f9168df273a7a1",
  "signed_lineage/sign.py": "26c03f629b73c5eccc05dce3b6e7aabeb36b9d04e574352894c32daba83002b6",
  "signed_lineage/verify.py": "dbcf0e3c9bb5f846ab9ecf0efd62ccc3fc7c6bf1a592b11092607904936dcd9b",
- "independent_change_check/__init__.py": "871d4cb61c0e42b49dad869aedc49b068feba2890ab15a70c384488e3e60c29b",
- "independent_change_check/__main__.py": "39584176ef480505ded7e04fc5ee07a702d1380a81b00925f86109cb4d11ba9b",
+ "independent_change_check/__init__.py": "e2802caa5c18a99575b2b1dad30761c4450432a4b70f8b8924d813289c354920",
+ "independent_change_check/__main__.py": "b8cb16719f56199e516d48b4ff873241c8a9f8557399b224864494b6012432ab",
  "independent_change_check/_cached.py": "73086e908a8b4833d35ffc0d37934da950b522148e07f223a17dc3909543dec4",
  "independent_change_check/_worker.py": "a655d50989dd919a11fca6e356883a944a17e4080eadc3bdd7c936451d9fda7d",
- "independent_change_check/check.py": "7b7c86317af7e626b18102dedb97d400fb1316a562f197ed095341f92a4140b2"
+ "independent_change_check/check.py": "388c3ccb1c89eccacb27ac475867ed1021a912ab59ae9831af8bff0d5ffc739b",
+ "independent_change_check/unchanged.py": "707c07ff7d24a0dea2151a2954d0af086a698cc09524e4ff34ff45df67391d02"
 }

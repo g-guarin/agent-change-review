@@ -1,0 +1,9 @@
+```json
+{"casos": [
+{"entrada": {"x": [1, 2, 3]}, "esperado": 0.0000},
+{"entrada": {"x": [1, 2, 3, 10]}, "esperado": 1.7636},
+{"entrada": {"x": [2, 2, 2, 5]}, "esperado": 2.0000},
+{"entrada": {"x": [10, 9, 8, 7, 1]}, "esperado": -1.6971},
+{"entrada": {"x": [1, 1, 2, 3, 5, 8]}, "esperado": 1.1535}
+]}
+```

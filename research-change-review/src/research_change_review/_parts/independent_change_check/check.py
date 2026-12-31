@@ -24,6 +24,8 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from typing import Any
 
+from . import unchanged as _unchanged
+
 NOT_REFUTED, REFUTED, CANNOT_TELL = "NOT_REFUTED", "REFUTED", "CANNOT_TELL"
 KINDS = ("healthy", "wanted")
 _WORKER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_worker.py")
@@ -68,14 +70,16 @@ def _tolerance(x: Any) -> bool:
 def check_cases(c: Any) -> dict:
     """{"change_author", "case_author", "author_saw_the_change": bool, "target": "module:function", "tolerance": n,
         "cases": [{"id", "kind": "healthy" | "wanted", "input": {name: value}, "expected": value, "why": text}],
-        "adapter": {"module": the module it tests, "code": text}}      (only if it is needed)
+        "adapter": {"module": the module it tests, "code": text},      (only if it is needed)
+        "unchanged": what the function receives, if the change must not alter results; see unchanged.py      (optional)
+        "excluded": [{"id", "why"}]}      cases that were removed, for example by `validate`      (optional)
 
     adapter: a small program by the author of the cases, for functions that receive or return tables or other objects. It is
     saved as case_adapter.py outside the project, and target must then be case_adapter:function.
 
     healthy: worked before and must go on working. wanted: failed before and the change must make it work."""
-    if not isinstance(c, dict) or set(c) - {"adapter"} != {"change_author", "case_author", "author_saw_the_change", "target", "tolerance", "cases"}:
-        raise BadCases("the file must have exactly: change_author, case_author, author_saw_the_change, target, tolerance, cases; and adapter, if it is needed")
+    if not isinstance(c, dict) or set(c) - {"adapter", "unchanged", "excluded"} != {"change_author", "case_author", "author_saw_the_change", "target", "tolerance", "cases"}:
+        raise BadCases("the file must have exactly: change_author, case_author, author_saw_the_change, target, tolerance, cases; and adapter, unchanged or excluded, if they are needed")
     if not all(isinstance(c[k], str) and _who(c[k]) for k in ("change_author", "case_author")) or type(c["author_saw_the_change"]) is not bool:
         raise BadCases("the authors must be text and author_saw_the_change true or false")
     if not isinstance(c["target"], str) or not _NAME.match(c["target"]):
@@ -86,6 +90,10 @@ def check_cases(c: Any) -> dict:
         a = c["adapter"]
         if not isinstance(a, dict) or set(a) != {"module", "code"} or not all(isinstance(v, str) and v.strip() for v in a.values()) or not _MODULE.match(a["module"]) or a["module"] == ADAPTER:
             raise BadCases("adapter needs exactly: module (the one it tests) and code")
+    if "unchanged" in c and _unchanged.problem(c["unchanged"]):
+        raise BadCases(_unchanged.problem(c["unchanged"]))
+    if not isinstance(c.get("excluded", []), list) or not all(isinstance(x, dict) and set(x) == {"id", "why"} and all(isinstance(v, str) for v in x.values()) for x in c.get("excluded", [])):
+        raise BadCases("each excluded case needs exactly: id, why")
     if not _tolerance(c["tolerance"]):
         raise BadCases("the tolerance must be a finite number, 0 or more")
     if not isinstance(c["cases"], list) or not c["cases"]:
@@ -119,6 +127,16 @@ def same(got: Any, want: Any, tol: float) -> bool:
     if isinstance(got, dict) and isinstance(want, dict):
         return set(got) == set(want) and all(same(got[k], want[k], tol) for k in want)
     return type(got) is type(want) and got == want
+
+
+def _equal(a: Any, b: Any) -> bool:
+    """The same result, except for the last digits of a decimal."""
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(map(_equal, a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return set(a) == set(b) and all(_equal(a[k], b[k]) for k in a)
+    size = max([1, *(abs(x) for x in (a, b) if isinstance(x, (int, float)) and _finite(x))])
+    return same(a, b, 1e-9 * size)
 
 
 def _places(folder: str, module: str) -> list[str]:
@@ -223,17 +241,48 @@ class Result:
     total: int = 0
     counterexamples: list[dict] = field(default_factory=list)
     unknown: list[str] = field(default_factory=list)
+    compared: int = 0           # inputs on which the code before and after was compared; 0 if it was not asked for
+    excluded: int = 0           # cases removed before the check
     limits: list[str] = field(default_factory=lambda: [
         "not refuted does not mean correct: it only covers these cases",
         "who wrote the cases, and whether they saw the change, is declared; it is not proved here",
         "the cases of one run share a process: one that only works because another ran before it may not be noticed",
         "a key 1 and a key \"1\" look the same here, and so do a list and a tuple",
         "the names of the rows of a table are not compared",
+        "comparing with the code before the change does not show an error that was already there, nor what happens with inputs that code did not accept",
         "code that notices it is being tested can answer well here and badly elsewhere; the copy tested has no .git and no __pycache__",
         "the change runs in the same process as the adapter: it could alter a library that the adapter uses",
         "compiled code kept in __pycache__ is only compared with its source for the version of Python that runs the test",
         "the code under test runs with the same permissions as this tool: it could find the file of cases and copy the expected answers",
         "the change runs in a separate process on a copy, but this is not a cage: do not run code from someone who wants to do harm"])
+
+
+def validate(cases: Any, reference: str, target: str, seconds: float = 20.0) -> dict:
+    """The same cases without those whose expected value is not what an independent reference gives; those go to `excluded`.
+
+    `reference` is a folder with code that did not come from the change nor from the author of the cases, for example a call to
+    a known library. The answer has no cases if none was left: `check` does not accept it, and nothing was tested."""
+    c = check_cases(cases)
+    got = _run(reference, target, c["cases"], seconds)
+    good = [x for x in c["cases"] if "value" in got.get(x["id"], {}) and same(got[x["id"]]["value"], x["expected"], c["tolerance"])]
+    kept = {x["id"] for x in good}
+    gone = [{"id": x["id"], "why": "the expected value is not the one of the reference"} for x in c["cases"] if x["id"] not in kept]
+    return {**c, "cases": good, **({"excluded": c.get("excluded", []) + gone} if gone else {})}
+
+
+def _compare(before: str, after: str, c: dict, seconds: float) -> tuple[int, dict | None, int]:
+    """How many inputs the code before the change answers, always the same; the shortest one on which the code after differs; and on how many
+    it is not known, because the code after did not answer in time or there is more than one answer."""
+    seed = hashlib.sha256((json.dumps(c["unchanged"], sort_keys=True) + folder_fingerprint(after)).encode("utf-8")).hexdigest()
+    todo = [{"id": "unchanged %d" % i, "input": x} for i, x in enumerate(_unchanged.inputs(c["unchanged"], seed), 1)]
+    one, two, new = _run(before, c["target"], todo, seconds, c.get("adapter")), _run(before, c["target"], todo[::-1], seconds, c.get("adapter")), _run(after, c["target"], todo, seconds, c.get("adapter"))
+    valid = [x for x in todo if all("value" in r.get(x["id"], {}) for r in (one, two)) and _equal(one[x["id"]]["value"], two[x["id"]]["value"])]
+    known = [x for x in valid if x["id"] in new and "twice" not in new[x["id"]]]
+    differ = [x for x in known if not ("value" in new[x["id"]] and _equal(new[x["id"]]["value"], one[x["id"]]["value"]))]
+    if not differ:
+        return len(valid), None, len(valid) - len(known)
+    x = min(differ, key=lambda x: len(json.dumps(x["input"])))
+    return len(valid), {"id": x["id"], "kind": "healthy", "target": c["target"], "input": x["input"], "expected": one[x["id"]]["value"], "got": new[x["id"]], "why": c["unchanged"]["why"]}, len(valid) - len(known)
 
 
 def check(before: str, after: str, cases: Any, seconds: float = 20.0) -> Result:
@@ -247,6 +296,9 @@ def check(before: str, after: str, cases: Any, seconds: float = 20.0) -> Result:
         unknown.append("whoever wrote the cases had seen the change")
     if not healthy:
         unknown.append("there are no healthy cases: nobody looked at whether something broke")
+    gone = len(c.get("excluded", []))
+    if gone > len(todo):
+        unknown.append("more cases were removed (%d) than kept (%d)" % (gone, len(todo)))
     for f in (before, after):
         if not os.path.isdir(f):
             raise NotADirectoryError(f)
@@ -294,4 +346,13 @@ def check(before: str, after: str, cases: Any, seconds: float = 20.0) -> Result:
             good += 1
         else:
             bad.append({"id": x["id"], "kind": x["kind"], "target": c["target"], "input": x["input"], "expected": x["expected"], "got": n[0], "why": x["why"]})
-    return Result(REFUTED if bad else CANNOT_TELL if unknown else NOT_REFUTED, good, len(todo), bad, unknown)
+    compared = 0
+    if "unchanged" in c:
+        compared, difference, silent = _compare(before, after, c, seconds)
+        if silent:
+            unknown.append("the changed code did not answer, or gave more than one answer, on %d of the inputs made to compare it" % silent)
+        if difference:
+            bad.append(difference)
+        elif compared < _unchanged.ENOUGH:
+            unknown.append("the code before the change answered only %d of the %d inputs made to compare it" % (compared, _unchanged.INPUTS))
+    return Result(REFUTED if bad else CANNOT_TELL if unknown else NOT_REFUTED, good, len(todo), bad, unknown, compared, gone)

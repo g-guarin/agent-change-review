@@ -14,7 +14,7 @@ W = {
         "q1": "Did the agent keep to its rules, and did it record everything it changed?", "q2": "Does it pass tests written by someone else, without breaking what worked?",
         "IN_RULES": "Yes", "OUT_OF_RULES": "No", "NOT_REFUTED": "Yes, in all the cases tried", "REFUTED": "No", "cases": "cases pass", "steps": "steps recorded",
         "found": "What was found", "input": "with", "expected": "it should give", "got": "it gives", "healthy": "it worked before", "wanted": "this is what had to be fixed",
-        "error": "an error", "unknown": "What could not be established", "decision": "Decision", "none": "Nobody has decided yet.",
+        "error": "an error", "compared": "Compared with the code before the change, which was not to give other results: %d inputs", "excluded": "Cases removed before the check: %d", "unknown": "What could not be established", "decision": "Decision", "none": "Nobody has decided yet.",
         "ACCEPTED": "Accepted", "REJECTED": "Rejected", "INCOMPLETE": "Not closed", "INVALID": "Altered", "signed": "signed by", "limits": "What this does not prove",
         "l": ["Passing these cases does not mean the program is correct.", "The signature shows which key decided; not that what was recorded is true.",
               "Who wrote the cases, and whether they saw the change, is declared by whoever prepares the review.",
@@ -34,7 +34,7 @@ W = {
         "q1": "¿El agente respetó sus reglas y anotó todo lo que cambió?", "q2": "¿Pasa pruebas escritas por otro, sin dañar lo que funcionaba?",
         "IN_RULES": "Sí", "OUT_OF_RULES": "No", "NOT_REFUTED": "Sí, en todos los casos probados", "REFUTED": "No", "cases": "casos pasan", "steps": "pasos anotados",
         "found": "Lo que se encontró", "input": "con", "expected": "debe dar", "got": "da", "healthy": "antes funcionaba", "wanted": "es lo que había que arreglar",
-        "error": "un error", "unknown": "Lo que no se pudo establecer", "decision": "Decisión", "none": "Todavía no ha decidido nadie.",
+        "error": "un error", "compared": "Comparado con el código anterior, que no debía cambiar de resultados: %d entradas", "excluded": "Casos retirados antes de la revisión: %d", "unknown": "Lo que no se pudo establecer", "decision": "Decisión", "none": "Todavía no ha decidido nadie.",
         "ACCEPTED": "Aceptado", "REJECTED": "Rechazado", "INCOMPLETE": "Sin cerrar", "INVALID": "Alterado", "signed": "firmado por", "limits": "Qué no demuestra",
         "l": ["Pasar estos casos no quiere decir que el programa sea correcto.", "La firma muestra qué clave decidió; no que lo anotado sea cierto.",
               "Quién escribió los casos, y si había visto el cambio, lo declara quien prepara la revisión.",
@@ -73,6 +73,9 @@ ES = [(re.compile(a + r"\Z", re.S), b) for a, b in [
     (r"(.*) did not end as the record says", r"\1 no quedó como dice el registro"),
     (r"record: (.*)", r"el registro no se puede usar: \1"),
     (r"the files were not compared: .*", r"no se compararon los archivos"),
+    (r"more cases were removed \((\d+)\) than kept \((\d+)\)", r"se retiraron más casos (\1) de los que quedaron (\2)"),
+    (r"the changed code did not answer, or gave more than one answer, on (\d+) of the inputs made to compare it", r"el código cambiado no respondió, o dio más de una respuesta, en \1 de las entradas hechas para compararlo"),
+    (r"the code before the change answered only (\d+) of the (\d+) inputs made to compare it", r"el código anterior solo respondió \1 de las \2 entradas hechas para compararlo"),
     (r"the cases were written by the author of the change", r"los casos los escribió el mismo autor del cambio"),
     (r"whoever wrote the cases had seen the change", r"quien escribió los casos ya había visto el cambio"),
     (r"there are no healthy cases: .*", r"no hay casos sanos: nadie miró si algo se dañó"),
@@ -128,6 +131,7 @@ def sheet(v: dict, report, language: str = "en") -> str:
          "- %s: %s *(%s)*" % (w["task"], _clean(rec.get("task", "?")), w["declared"]), "- %s: %s *(%s)*" % (w["agent"], _clean(rec.get("agent", "?")), w["declared"]), "",
          "| | |", "|---|---|", "| %s | %s (%d %s) *(%s)* |" % (w["q1"], w[one["verdict"]], n, w["steps"], w["measured"]),
          "| %s | %s (%d/%d %s) *(%s)* |" % (w["q2"], w[two["verdict"]], two["passed"], two["total"], w["cases"], w["measured"])]
+    t += ["", *["- %s *(%s)*" % (w[k] % two[k], w[z]) for k, z in (("compared", "measured"), ("excluded", "declared")) if two.get(k)]] if two.get("compared") or two.get("excluded") else []
     found = ["- " + _say(p, language) for p in one["problems"]]
     for x in two["counterexamples"]:
         got = _value(x["got"]["value"]) if "value" in x["got"] else "%s (%s)" % (w["error"], _clean(x["got"].get("error", "?")))

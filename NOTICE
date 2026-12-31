@@ -11,10 +11,13 @@ What each licence covers:
   those four folders, and the data files of 01_ENSAYO_DEL_PILOTO
   (CASOS_DE_REFERENCIA.json, CORRIDAS.jsonl and PLAN.json).
 
-Optional external dependency (not bundled here):
+Bundled: 03_PRUEBA_CON_DOS_MODELOS/modec_ce.zip holds the package of MODEC-CE v0.4.2,
+  unchanged, with its own licence (Apache-2.0). Only that folder uses it.
+
+Optional external dependency:
   MODEC-CE v0.4.2 (Apache-2.0, https://github.com/g-guarin/modec-ce,
   doi:10.5281/zenodo.24458219) is used optionally by `research_change_review.consult`
   for budgeted provider calls. All four packages, the offline demo, and the test
-  suites run without MODEC-CE and without network access.
+  suites run without it and without network access.
 
 No private or proprietary components are included in this repository.

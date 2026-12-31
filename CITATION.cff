@@ -12,7 +12,7 @@ authors:
     country: CO
 repository-code: "https://github.com/g-guarin/agent-change-review"
 license: Apache-2.0
-version: 0.2.8
+version: 0.3.0
 date-released: 2026-12-30
 doi: 10.5281/zenodo.25783280
 abstract: >-

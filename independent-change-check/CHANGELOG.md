@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- New optional `unchanged`: for changes that must not alter results, compares the code before and after on 200 inputs made from a description of what the function receives.
+- New `validate`: removes cases whose expected value is not the one of an independent reference, and says how many. If more are removed than kept, the answer is `CANNOT_TELL`.
+- Files of cases written for 0.2.8 give the same answers.
+
 ## 0.2.8 (first public version)
 
 - `_cached()` skips spawning its helper subprocess when the folder under test has no `__pycache__` directory and there is nothing to compare; results do not change. On one Windows computer, three calls of `check()` went from 38.7 s to 23.7 s in total.

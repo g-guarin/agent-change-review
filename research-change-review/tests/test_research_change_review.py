@@ -103,6 +103,22 @@ class Review(unittest.TestCase):
     CONTEXT = {"model": {"says": "model-x", "evidence": None}, "instructions": {"says": "simplify", "evidence": "prompt.txt"},
                "assumptions": {"says": "same size", "evidence": "notes.txt"}, "discarded": None}
 
+    def test_sheet_says_what_was_compared_and_removed(self):
+        free = {"why": "the task was to simplify", "arguments": {"a": {"kind": "numbers"}, "b": {"kind": "numbers"}}}
+        gone = [{"id": "x", "why": "the expected value is not the one of the reference"}]
+        f, rec = self.make("after_correct", cases=lambda c: {**c, "unchanged": free, "excluded": gone})
+        self.assertEqual(rec, ACCEPTABLE)
+        for language, lines in (("en", ("not to give other results: 200 inputs *(measured)*", "removed before the check: 1 *(declared)*")),
+                                ("es", ("no debía cambiar de resultados: 200 entradas *(medido)*", "retirados antes de la revisión: 1 *(declarado)*"))):
+            for x in lines:
+                self.assertIn(x, sheet(read_review(f), None, language))
+        one = lambda c: {**c, "unchanged": free, "cases": [x for x in c["cases"] if x["id"] == "same size"]}      # a case that does not show the mistake
+        self.assertEqual(self.make("after", cases=lambda c: {k: v for k, v in one(c).items() if k != "unchanged"})[1], ACCEPTABLE)
+        f, rec = self.make("after", cases=one)
+        self.assertEqual(rec, NOT_ACCEPTABLE)
+        self.assertIn("unchanged", sheet(read_review(f), None))
+        self.assertEqual(decide(f, "ana", "reject", "r", self.key, PW, **self.at(f, "after"))["decision"], "reject")      # run again, it gives the same
+
     def test_context(self):
         f, rec = self.make("after_correct", context=self.CONTEXT)
         self.assertEqual(rec, ACCEPTABLE)                                   # it informs; it does not decide
@@ -394,6 +410,18 @@ class Consult(unittest.TestCase):
         for bad in ({}, [1], None, OSError("SECRET")):
             self.assertFalse(self.go(bad)["usable"])
         self.assertFalse(self.go(self.GOOD, 500)["usable"])
+
+    def test_busy(self):
+        for tries, usable, asked in ((1, False, 1), (3, True, 3)):
+            n, budget = [0], consult.Budget("1")
+
+            def out(url, headers, body, seconds):
+                n[0] += 1
+                return (529, b"{}") if n[0] < 3 else (200, json.dumps(self.GOOD).encode())
+            with tempfile.TemporaryDirectory() as d:
+                r = consult.ask(Client(), Rate(), "u", "m", "question", "SECRET", out, budget, os.path.join(d, "a.txt"), tries=tries, wait=0)
+            self.assertEqual((r["usable"], n[0], r["status"]), (usable, asked, 200 if usable else 529))
+        self.assertEqual(self.go(self.GOOD, 401)["status"], 401)
 
     def test_cap(self):
         with self.assertRaises(PermissionError):

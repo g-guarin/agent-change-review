@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-from independent_change_check import BadCases, check, check_cases, load_json  # noqa: E402
+from independent_change_check import BadCases, check, check_cases, load_json, validate  # noqa: E402
 from independent_change_check.check import same  # noqa: E402
 
 OLD = "def f(x):\n    return x + 1 if x > 0 else 0\n"            # wrong for x <= 0
@@ -266,6 +266,79 @@ class T(unittest.TestCase):
                 check_cases({**CASES, k: v})
         with self.assertRaises(ValueError):
             load_json('{"a": NaN}')
+
+    SUM = "def f(a, b):\n    return sum(a) / len(a) - sum(b) / len(b)\n"
+    FREE = {"why": "the task was to simplify", "arguments": {"a": {"kind": "numbers"}, "b": {"kind": "numbers"}}}
+    PAIR = [{"id": "h", "kind": "healthy", "input": {"a": [1, 2], "b": [3, 5]}, "expected": -2.5, "why": ""}]
+
+    def test_unchanged(self):
+        same_result = "def f(a, b):\n    return -(sum(b) / len(b) - sum(a) / len(a))\n"
+        only_equal_groups = "def f(a, b):\n    return (sum(a) - sum(b)) / len(a)\n"        # right only if both have the same size
+        k = {"old": self.SUM, "cases": self.PAIR}
+        self.assertEqual(self.go(only_equal_groups, **k).verdict, "NOT_REFUTED")          # the case does not show it
+        r = self.go(only_equal_groups, unchanged=self.FREE, **k)
+        self.assertEqual((r.verdict, r.passed, r.compared), ("REFUTED", 1, 200), r)
+        x = r.counterexamples[0]
+        self.assertNotEqual(len(x["input"]["a"]), len(x["input"]["b"]))
+        self.assertNotAlmostEqual(x["got"]["value"], x["expected"])
+        self.assertEqual(self.go(only_equal_groups, unchanged={**self.FREE, "same_length": True}, **k).verdict, "NOT_REFUTED")
+        r = self.go(same_result, unchanged=self.FREE, **k)
+        self.assertEqual((r.verdict, r.compared, r.counterexamples), ("NOT_REFUTED", 200, []), r)
+        self.assertEqual(self.go("def f(a, b):\n    raise ValueError\n", unchanged=self.FREE, **k).verdict, "REFUTED")
+
+    def test_unchanged_not_enough(self):
+        picky = "def f(a, b):\n    if a != [1, 2]:\n        raise ValueError\n    return -2.5\n"
+        r = self.go(picky, old=picky, cases=self.PAIR, unchanged=self.FREE)
+        self.assertEqual(r.verdict, "CANNOT_TELL")
+        self.assertIn("answered only", r.unknown[0])
+        luck = "import random\n\n\ndef f(a, b):\n    return -2.5 if a == [1, 2] else random.random()\n"      # an answer that varies is not compared
+        self.assertEqual(self.go(luck, old=luck, cases=self.PAIR, unchanged=self.FREE).verdict, "CANNOT_TELL")
+
+    def test_unchanged_without_answer_is_not_a_mistake(self):
+        slow = "import time\n\n\ndef f(a, b):\n    time.sleep(0 if a == [1, 2] else 0.5)\n    return sum(a) / len(a) - sum(b) / len(b)\n"
+        r = self.go(slow, old=self.SUM, cases=self.PAIR, unchanged=self.FREE, seconds=4)
+        self.assertEqual((r.verdict, r.counterexamples), ("CANNOT_TELL", []), r)
+        self.assertIn("did not answer", r.unknown[0])
+
+    def test_unchanged_kinds(self):
+        for kind in ("probabilities", "categories", "table"):
+            old = "def f(a):\n    return len(a)\n"
+            u = {"why": "", "arguments": {"a": {"kind": kind, "min_length": 3}}}
+            case = [{"id": "h", "kind": "healthy", "input": {"a": [1, 2]}, "expected": 2, "why": ""}]
+            self.assertEqual(self.go(old, old=old, cases=case, unchanged=u).compared, 200)
+        gaps = {"why": "", "arguments": {"a": {"kind": "numbers", "missing": True}}}
+        r = self.go("def f(a):\n    return sum(a)\n", old="def f(a):\n    return sum(v for v in a if v is not None)\n",
+                    cases=[{"id": "h", "kind": "healthy", "input": {"a": [1, 2]}, "expected": 3, "why": ""}], unchanged=gaps)
+        self.assertEqual(r.verdict, "REFUTED")
+        self.assertIn(None, r.counterexamples[0]["input"]["a"])
+
+    def test_malformed_unchanged(self):
+        a = {"a": {"kind": "numbers"}}
+        for u in ({}, {"why": "", "arguments": {}}, {"why": 1, "arguments": a}, {"why": "", "arguments": {"a": {"kind": "text"}}}, {"why": "", "arguments": a, "same_length": 1},
+                  {"why": "", "arguments": {"a": {"kind": "numbers", "min_length": 0}}}, {"why": "", "arguments": {"a": {"kind": "numbers", "min_length": True}}},
+                  {"why": "", "arguments": {"a b": {"kind": "numbers"}}}, {"why": "", "arguments": a, "other": 1}):
+            with self.assertRaises(BadCases):
+                check_cases({**CASES, "unchanged": u})
+        with self.assertRaises(BadCases):
+            check_cases({**CASES, "excluded": [{"id": "x"}]})
+
+    def test_validate(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "ref.py"), "w", encoding="utf-8") as f:
+                f.write("def g(x):\n    return 1 + x\n")
+            good = validate(CASES, d, "ref:g")
+            self.assertEqual(good, CASES)
+            bad = copy.deepcopy(CASES)
+            bad["cases"][0]["expected"] = 7
+            r = validate(bad, d, "ref:g")
+            self.assertEqual(([x["id"] for x in r["cases"]], [x["id"] for x in r["excluded"]]), (["h2", "w1"], ["h1"]))
+            r = self.go(**{k: r[k] for k in ("cases", "excluded")})
+            self.assertEqual((r.verdict, r.excluded), ("NOT_REFUTED", 1), r)
+            bad["cases"][1]["expected"] = 7
+            r = validate(bad, d, "ref:g")
+            r = self.go(**{k: r[k] for k in ("cases", "excluded")})
+            self.assertEqual(r.verdict, "CANNOT_TELL")
+            self.assertIn("more cases were removed (2) than kept (1)", r.unknown)
 
     def test_comparison(self):
         for a, b in ((True, 1), (1, "1"), ([1], [1, 2]), ({"a": 1}, {}), (None, 0), (1.1, 1.0), ([], {}), (False, None)):

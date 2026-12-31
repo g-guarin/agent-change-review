@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+- Part updated to 0.3.0 (`independent-change-check`). The sheet says on how many inputs the code was compared with the one before the change, and how many cases were removed.
+- `consult.ask` can ask again when the provider is busy (`tries`), and says what the provider answered (`status`).
+
 ## 0.2.8 (first public version)
 
 - Part updated to 0.2.8 (`independent-change-check`, which starts no extra process when there is no `__pycache__`).

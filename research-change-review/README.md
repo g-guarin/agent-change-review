@@ -2,7 +2,7 @@
 
 Reviews a change an AI agent made to research software: verifiable record, tests by someone else, and a person's signed decision.
 
-Author: Giovany Guarín Ramírez. Apache-2.0. Version 0.2.8, draft. [En español](README.es.md)
+Author: Giovany Guarín Ramírez. Apache-2.0. Version 0.3.0, draft. [En español](README.es.md)
 
 ## See it work
 

@@ -2,7 +2,7 @@
 
 Intenta refutar un cambio de código con pruebas escritas por otro, y mira si dañó lo que funcionaba.
 
-Autor: Giovany Guarín Ramírez. Apache-2.0. Versión 0.2.8, borrador. [In English](README.md)
+Autor: Giovany Guarín Ramírez. Apache-2.0. Versión 0.3.0, borrador. [In English](README.md)
 
 ## Qué hace
 
@@ -13,9 +13,12 @@ Autor: Giovany Guarín Ramírez. Apache-2.0. Versión 0.2.8, borrador. [In Engli
 - Tampoco se puede saber si el cambio trae un archivo que ocupa el lugar de una biblioteca (un `statistics.py` o un `pandas/` propio) o código compilado que Python usa sin mirar su fuente o que no dice lo mismo que ella.
 - Compara tablas de pandas como `{columna: [valores]}`. Si una función recibe tablas u otros objetos, quien escribe los casos añade un adaptador: un pequeño programa que arma la tabla y convierte la respuesta en datos simples. Se guarda fuera del proyecto y tiene que usar alguna función suya.
 - No se puede saber si los casos los escribió el autor del cambio o alguien que lo vio, si no hay casos sanos, si un caso no era sano antes, si las respuestas varían o si el código es muy lento.
+- Si el cambio no debía alterar resultados, quien escribe los casos puede describir qué recibe la función (`unchanged`). La herramienta hace 200 entradas con esa descripción y compara el código de antes y el de después. Una diferencia da «refutado», con la entrada que la muestra. Si el código anterior responde menos de 50, no se puede saber. No se usa cuando el cambio sí debía alterar resultados.
+- `validate` contrasta cada valor esperado con una referencia independiente y retira los que no coinciden. Cuántos se retiraron aparece en el resultado y en la hoja; si son más que los que quedan, no se puede saber.
 
 ## Qué no hace
 
+- Comparar con el código anterior no muestra un error que ya estaba, ni qué pasa con entradas que ese código no aceptaba.
 - No inventa los casos: los recibe.
 - Otras formas de organizar un proyecto, el código que hay que compilar y los valores ausentes (NaN) en la respuesta necesitan un adaptador.
 - No compara los nombres de las filas de una tabla; con un adaptador se puede.

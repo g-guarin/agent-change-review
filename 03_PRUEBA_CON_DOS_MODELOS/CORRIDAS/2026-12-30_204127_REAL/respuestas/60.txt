@@ -1,0 +1,1 @@
+{"casos":[{"entrada":{"a":[10,12,14,16],"b":[8,10,13,14]},"esperado":7.0},{"entrada":{"a":[5,null,7,9,11],"b":[4,6,null,8,9]},"esperado":4.0},{"entrada":{"a":[1,1,2,2,3],"b":[0,1,1,2,2]},"esperado":2.4495},{"entrada":{"a":[3,5,null,7,9],"b":[2,4,6,7,8]},"esperado":3.0},{"entrada":{"a":[2,5,null,8],"b":[4,6,7,7]},"esperado":-0.7559}]}

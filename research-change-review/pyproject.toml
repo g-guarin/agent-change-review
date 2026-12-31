@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "research-change-review"
-version = "0.2.8"
+version = "0.3.0"
 description = "Reviews a change an AI agent made to research software: verifiable record, tests by someone else, and a person's signed decision."
 readme = "README.md"
 requires-python = ">=3.10"

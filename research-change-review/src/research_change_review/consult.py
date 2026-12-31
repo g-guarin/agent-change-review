@@ -12,7 +12,11 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import time
 from decimal import Decimal
+
+
+BUSY = (429, 500, 502, 503, 529)           # the provider did not take the question: it can be asked again
 
 
 def modec(provider: str, model: str):
@@ -33,16 +37,24 @@ class Budget:
             raise PermissionError("the question could cost %.4f USD and only %.4f are left" % (most, self.cap - self.spent))
 
 
-def ask(client, rate, url: str, model: str, prompt: str, key: str, transport, budget: Budget, save_as: str, max_output: int = 4000, seconds: float = 240.0) -> dict:
-    """Returns {"usable", "reason", "text", ...}. If the consumption is unknown, the most it could cost counts as spent."""
+def ask(client, rate, url: str, model: str, prompt: str, key: str, transport, budget: Budget, save_as: str, max_output: int = 4000, seconds: float = 240.0,
+        tries: int = 1, wait: float = 20.0) -> dict:
+    """Returns {"usable", "reason", "text", ...}. If the consumption is unknown, the most it could cost counts as spent.
+
+    `tries`: how many times to ask if the provider is busy, waiting a little longer each time. `status` is what it answered; 0 if nothing."""
     if os.path.exists(save_as):
         raise FileExistsError(save_as)
     most = Decimal(rate.costo(0, 0, max_output, len(prompt.encode("utf-8")) + 200))
     budget.reserve(most)
-    r = {"usable": False, "reason": "", "text": "", "model_asked": model, "model_answered": None, "stopped": None, "cost_usd": str(most), "cost_known": False,
+    r = {"usable": False, "reason": "", "text": "", "model_asked": model, "model_answered": None, "status": 0, "stopped": None, "cost_usd": str(most), "cost_known": False,
          "prompt_sha256": hashlib.sha256(prompt.encode("utf-8")).hexdigest(), "answer_sha256": None}
     try:
-        status, raw = transport(url, client.cabeceras(key), json.dumps(client.cuerpo(model, [prompt], max_output, {})).encode("utf-8"), seconds)
+        for n in range(1, tries + 1):
+            status, raw = transport(url, client.cabeceras(key), json.dumps(client.cuerpo(model, [prompt], max_output, {})).encode("utf-8"), seconds)
+            if status not in BUSY or n == tries:
+                break
+            time.sleep(wait * n)
+        r["status"] = status
         data = json.loads(raw.decode("utf-8")) if status == 200 else None
     except Exception as e:                                   # its text could carry data of the connection: only its class is kept
         budget.spent += most
